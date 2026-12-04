@@ -19,3 +19,7 @@ With the current firmware, opening the GUI wakes the board display and keeps it
 awake while connected. Closing the GUI restores its configured screensaver timer.
 Settings/calibration on the board still block remote movement. This wake fix is
 awaiting hardware confirmation; basic GUI Raise/Lower and presets are confirmed.
+
+The GUI lets the board finish target-reached and prohibited-action sounds before
+its automatic session cleanup. STOP still cancels immediately; motion is never
+retried automatically. This notification fix awaits hardware confirmation.
