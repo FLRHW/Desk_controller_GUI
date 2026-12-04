@@ -1,0 +1,238 @@
+#!/usr/bin/env python3
+"""Linux DT v1 desktop remote. No motion on startup."""
+import argparse, array, fcntl, glob, os, select, struct, termios, time, tty, threading
+from desk_usb_protocol import Command as C, Result, Decoder, request, decode, crc8
+
+class Transport:
+    def __init__(self, path):
+        self.fd = os.open(path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+        try:
+            fcntl.ioctl(self.fd, termios.TIOCEXCL)
+            tty.setraw(self.fd)
+            fcntl.ioctl(self.fd, termios.TIOCMBIS, array.array('i',[termios.TIOCM_DTR]))
+            time.sleep(.1)
+            termios.tcflush(self.fd, termios.TCIOFLUSH)
+            self.decoder = Decoder()
+        except Exception:
+            self.close()
+            raise
+    def exchange(self, cmd, seq, arg=0, token=0):
+        deadline = time.monotonic()+.075
+        data = request(cmd,seq,arg,token)
+        while data:
+            if not select.select([], [self.fd], [], max(0,deadline-time.monotonic()))[1]:
+                raise TimeoutError('USB write timeout')
+            data = data[os.write(self.fd,data):]
+        while time.monotonic()<deadline:
+            if not select.select([self.fd],[],[],max(0,deadline-time.monotonic()))[0]:
+                break
+            chunk = os.read(self.fd,4096)
+            if not chunk: raise OSError('USB disconnected')
+            for r in self.decoder.feed(chunk):
+                if r.command == cmd and r.sequence == seq:
+                    return r
+        raise TimeoutError('No matching DT reply')
+    def close(self):
+        try:
+            fcntl.ioctl(self.fd,termios.TIOCMBIC,array.array('i',[termios.TIOCM_DTR]))
+        except OSError: pass
+        finally: os.close(self.fd)
+
+class Demo:
+    """Synthetic snapshots only; never opens hardware."""
+    def __init__(self):
+        self.height=8250; self.token=0; self.target=None; self.direction=0
+        self.last=time.monotonic()
+    def exchange(self,cmd,seq,arg=0,token=0):
+        now=time.monotonic()
+        if self.direction:
+            self.height += round((now-self.last)*300)*self.direction
+            if self.target is not None and (self.height-self.target)*self.direction>=0:
+                self.height=self.target; self.direction=0
+            self.height=max(7000,min(12000,self.height))
+            if self.height in (7000,12000): self.direction=0
+        self.last=now
+        if cmd==C.ACQUIRE: self.token=1
+        if cmd==C.STOP: self.token=0; self.direction=0; self.target=None
+        if cmd==C.JOG: self.target=None; self.direction=1 if arg==1 else -1
+        if cmd==C.PRESET:
+            self.target=[7500,9000,11500][arg]
+            self.direction=(self.target>self.height)-(self.target<self.height)
+        b=bytearray(64); b[:4]=bytes([68,84,1,128|cmd])
+        struct.pack_into('<H',b,4,seq); b[7]=5|(2 if self.token else 0)
+        struct.pack_into('<iI',b,12,self.height,650 if self.direction else 0)
+        b[28]=2 if self.direction>0 else 3 if self.direction<0 else 0
+        struct.pack_into('<6H',b,34,self.token,70,120,75,90,115)
+        b[63]=crc8(b[:63]); return decode(b)
+    def close(self): pass
+
+class Controller:
+    """Single transport owner; no queued movement or automatic retry."""
+    def __init__(self, transport):
+        self.t=transport; self.seq=0; self.token=0; self.mode=None
+        self.reply=None; self.target=None
+    def send(self,cmd,arg=0):
+        self.seq=(self.seq+1)&65535
+        r=self.t.exchange(cmd,self.seq,arg,self.token if cmd in (C.JOG,C.PRESET,C.KEEPALIVE,C.RESET) else 0)
+        self.reply=r
+        return r
+    def stop(self):
+        self.mode=None; self.target=None
+        try: return self.send(C.STOP)
+        finally: self.token=0
+    def start(self,mode,arg):
+        if self.mode: self.stop()
+        r=self.send(C.ACQUIRE)
+        if r.result!=Result.OK or not r.session:
+            raise RuntimeError('Control unavailable: '+r.result.name)
+        self.token=r.session
+        self.mode=mode
+        if mode=='preset': self.target=struct.unpack_from('<H',r.data,40+arg*2)[0]*100
+        r=self.send({'jog':C.JOG,'preset':C.PRESET,'reset':C.RESET}[mode],arg)
+        if r.result not in ((Result.OK,Result.RESET_WAIT) if mode=='reset' else (Result.OK,)):
+            reason=r.result.name; self.stop(); raise RuntimeError(reason)
+        if mode=='reset' and r.result==Result.OK: self.mode=None; self.token=0
+        return r
+    def tick(self):
+        if not self.mode: return self.send(C.STATUS)
+        r=self.send(C.RESET if self.mode=='reset' else C.KEEPALIVE)
+        if self.mode=='reset' and r.result==Result.OK:
+            self.mode=None; self.token=0; return r
+        if r.result not in ((Result.RESET_WAIT,) if self.mode=='reset' else (Result.OK,)) or r.session!=self.token or (r.data[29] and self.mode!='reset'):
+            self.mode=None; self.token=0
+            return r
+        if self.mode=='preset' and r.data[28]==0:
+            return self.stop()
+        return r
+
+def main():
+    p=argparse.ArgumentParser(); p.add_argument('--demo',action='store_true'); p.add_argument('--port')
+    args=p.parse_args()
+    try:
+        from PyQt5 import QtCore,QtWidgets
+        Signal=QtCore.pyqtSignal
+    except ImportError:
+        from PySide6 import QtCore,QtWidgets
+        Signal=QtCore.Signal
+    class Worker(QtCore.QThread):
+        snapshot=Signal(object); message=Signal(str)
+        def __init__(self):
+            super().__init__(); self.lock=threading.Lock(); self.pending=None; self.quit_flag=False
+            self.held=None; self.active=None
+        def action(self,mode,arg=0):
+            with self.lock:
+                if mode=='stop':
+                    self.held=None; self.pending=('stop',0)
+                elif self.pending is None and self.active is None:
+                    self.held=mode if mode in ('jog','reset') else None
+                    self.pending=(mode,arg)
+        def release(self):
+            with self.lock:
+                if self.held:
+                    self.held=None; self.pending=('stop',0)
+        def shutdown(self):
+            with self.lock:
+                self.quit_flag=True; self.held=None
+        def run(self):
+            c=None; t=None
+            try:
+                if args.demo: t=Demo()
+                else:
+                    candidates=[args.port] if args.port else sorted(glob.glob('/dev/serial/by-id/*Desk*Controller*'))
+                    if len(candidates)!=1: raise RuntimeError('Specify --port /dev/ttyACM0 (exactly one controller required)')
+                    t=Transport(candidates[0])
+                c=Controller(t)
+                r=c.tick()
+                if r.result!=Result.OK: raise RuntimeError('STATUS failed')
+                self.snapshot.emit(r); self.message.emit('SIMULATION' if args.demo else 'Connected')
+                while True:
+                    start=time.monotonic()
+                    with self.lock:
+                        if self.quit_flag: break
+                        action=self.pending; self.pending=None
+                        if action and action[0]!='stop': self.active=action[0]
+                    try:
+                        if action:
+                            if action[0]=='stop': r=c.stop()
+                            else: r=c.start(*action)
+                        else: r=c.tick()
+                    except RuntimeError as e:
+                        self.message.emit(str(e)); r=c.reply
+                    with self.lock: self.active=c.mode
+                    if r: self.snapshot.emit(r)
+                    # Wake promptly for STOP/release, without flooding the link.
+                    while time.monotonic()-start<.095:
+                        with self.lock:
+                            if self.pending or self.quit_flag: break
+                        time.sleep(.005)
+            except Exception as e:
+                self.message.emit('Disconnected: '+str(e))
+                self.snapshot.emit(None)
+            finally:
+                if c and c.mode:
+                    try: c.stop()
+                    except Exception: pass
+                if t: t.close()
+    class Window(QtWidgets.QWidget):
+        def __init__(self):
+            super().__init__(); self.setWindowTitle('Desk Controller'+(' — DEMO' if args.demo else ''))
+            self.resize(540,340); self.worker=Worker()
+            layout=QtWidgets.QVBoxLayout(self)
+            self.connection=QtWidgets.QLabel('Connecting…'); layout.addWidget(self.connection)
+            row=QtWidgets.QHBoxLayout(); layout.addLayout(row)
+            left=QtWidgets.QVBoxLayout(); right=QtWidgets.QVBoxLayout(); row.addLayout(left,3); row.addLayout(right,1)
+            self.height=QtWidgets.QLabel('— cm'); self.height.setStyleSheet('font-size: 42px; font-weight: bold;')
+            left.addWidget(self.height); self.state=QtWidgets.QLabel(''); left.addWidget(self.state)
+            presets=QtWidgets.QHBoxLayout(); left.addLayout(presets); self.presets=[]
+            for i in range(3):
+                b=QtWidgets.QPushButton('M'+str(i+1)); b.setMinimumHeight(55)
+                b.clicked.connect(lambda checked=False,n=i:self.worker.action('preset',n))
+                presets.addWidget(b); self.presets.append(b)
+            self.stop=QtWidgets.QPushButton('STOP'); self.stop.setMinimumHeight(48)
+            self.stop.setStyleSheet('background:#a52626;color:white;font-weight:bold')
+            self.stop.clicked.connect(lambda:self.worker.action('stop')); left.addWidget(self.stop)
+            self.jogs=[]
+            for label,n in [('↑ Raise',1),('↓ Lower',2)]:
+                b=QtWidgets.QPushButton(label); b.setMinimumHeight(85)
+                b.pressed.connect(lambda n=n:self.worker.action('jog',n)); b.released.connect(self.worker.release)
+                right.addWidget(b); self.jogs.append(b)
+            self.details=QtWidgets.QLabel(''); layout.addWidget(self.details)
+            self.fault=QtWidgets.QLabel(''); self.fault.setWordWrap(True); layout.addWidget(self.fault)
+            self.reset=QtWidgets.QPushButton('Hold 3 s to reset fault')
+            self.reset.pressed.connect(lambda:self.worker.action('reset')); self.reset.released.connect(self.worker.release)
+            layout.addWidget(self.reset)
+            self.render(None)
+            self.worker.snapshot.connect(self.render); self.worker.message.connect(self.connection.setText)
+            self.worker.start()
+        def render(self,r):
+            enabled=bool(r and r.flags&1 and not r.data[29] and not r.flags&2)
+            for b in self.presets+self.jogs:
+                # Keep a held jog enabled so Qt can deliver its release.
+                b.setEnabled(enabled or (b in self.jogs and b.isDown() and r is not None and not r.data[29]))
+            self.stop.setEnabled(r is not None)
+            self.reset.setEnabled(bool(r and r.data[29] and (r.flags&1 or self.reset.isDown())))
+            if r is None:
+                self.height.setText('— cm'); self.state.setText('No live data'); self.details.clear(); self.fault.clear(); return
+            h=r.height_centi_cm
+            self.height.setText('— cm' if h is None or h==-2147483648 else f'{h/100:.2f} cm')
+            states=['Stopped','Starting','Raising','Lowering','Reversing','Fault','Stopping']
+            state=r.data[28]; mode='Timed / estimated' if r.data[46] else 'Encoder'
+            self.state.setText((states[state] if state<len(states) else 'Unknown state')+' · '+mode+(' · uncertain' if r.flags&16 else ''))
+            lo,hi,*heights=struct.unpack_from('<5H',r.data,36)
+            for i,b in enumerate(self.presets): b.setText(f'M{i+1}\n{heights[i]} cm')
+            current='Unavailable' if r.current_ma is None else f'{r.current_ma/1000:.2f} A'
+            self.details.setText(f'Motor current: {current}    Limits: {lo}–{hi} cm')
+            faults=['No active faults','Command timeout','Clock','Emergency','Overcurrent','Current sense','Encoder','No progress','Wrong direction','Run time','Limit switches']
+            f=r.data[29]; self.fault.setText(faults[f] if f<len(faults) else f'Unknown fault {f}')
+        def changeEvent(self,event):
+            if event.type()==QtCore.QEvent.ActivationChange and not self.isActiveWindow(): self.worker.release()
+            super().changeEvent(event)
+        def hideEvent(self,event):
+            self.worker.release(); super().hideEvent(event)
+        def closeEvent(self,event):
+            self.worker.shutdown()
+            if self.worker.wait(1500): event.accept()
+            else: event.ignore()
+    app=QtWidgets.QApplication([]); w=Window(); w.show(); return app.exec() if hasattr(app,'exec') else app.exec_()
+
+if __name__=='__main__': raise SystemExit(main())
