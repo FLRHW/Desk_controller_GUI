@@ -95,12 +95,30 @@ class FocusTests(unittest.TestCase):
             def hideEvent(self,event): pass
         class QtCore:
             class QEvent: ActivationChange=1
-        namespace={'threading':threading,'Base':Base,'QtCore':QtCore}
-        for name,methods in [('Worker',{'action','release'}),('Window',{'changeEvent','hideEvent'})]:
+        namespace={'threading':threading,'Base':Base,'QtCore':QtCore,'struct':struct}
+        for name,methods in [('Worker',{'action','release'}),('Window',{'changeEvent','hideEvent','render'})]:
             node=classes[name]; node.bases=[ast.Name(id='Base',ctx=ast.Load())]
             node.body=[n for n in node.body if isinstance(n,ast.FunctionDef) and n.name in methods]
             exec(compile(ast.fix_missing_locations(ast.Module(body=[node],type_ignores=[])),gui.__file__,'exec'),namespace)
         cls.Worker=namespace['Worker']; cls.Window=namespace['Window']
+    def test_home_availability_reenables_controls_after_wake(self):
+        class Widget:
+            def isDown(self): return False
+            def setEnabled(self,enabled): self.enabled=bool(enabled)
+            def setText(self,text): self.text=text
+            def clear(self): self.text=''
+        window=self.Window()
+        window.presets=[Widget() for _ in range(3)]
+        window.jogs=[Widget(),Widget()]
+        for name in ('stop','reset','height','state','details','fault'):
+            setattr(window,name,Widget())
+        for home in (False,True):
+            packet=bytearray(reply(C.STATUS,1,token=0))
+            packet[7]=4|int(home);packet[63]=crc8(packet[:63])
+            window.render(gui.decode(packet))
+            self.assertTrue(all(b.enabled==home for b in window.presets+window.jogs))
+            self.assertTrue(window.stop.enabled)
+
     def test_focus_loss_and_minimise_cancel_only_manual_controls(self):
         for event in ('changeEvent','hideEvent'):
             for mode in ('jog','reset','preset'):
