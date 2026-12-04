@@ -1,5 +1,39 @@
 # Session state — 2026-12-04
 
+## Screensaver follow-up — 2026-12-04
+
+USB identity checked on request: firmware already advertises manufacturer
+FLRHW / product Desk Controller (USB_Device/App/usbd_desc.c). No VID/PID or serial
+change is made. Reconnect after flashing to refresh host descriptors; a generic
+STM32 database label is not proof that the USB product string is wrong.
+
+User reports GUI Raise, Lower and M presets work after firmware's foreground
+repaint fix. This confirms those basic remote controls, not every focus/unplug/
+fault/timed-mode safety check. A new issue disabled all movement controls after
+the physical screensaver activated: STATUS Home-available was false and the saver
+only accepted physical touch to wake. The GUI was correctly following availability.
+
+Firmware driver source `e9057a15849e2a8d623f946015695bceb4751ff4` makes an open CDC/DTR connection
+wake and keep the display awake; closing GUI/DTR restarts the ordinary saver
+countdown. Settings/calibration and other modal pages still block remote motion.
+DTR does not grant ownership or renew the300ms motion watchdog. Cooperative Home/
+saver redraws poll USB between8-row bands, avoiding a long wake-up STATUS timeout.
+GUI runtime remains30338ff; no protocol/deadline/spacing change or new dependency.
+
+GUI test source73d96598a1af9051f9eefbceec943786f9ccaf48:5/5 offline tests pass.
+Added actual extracted render-method test: unavailable Home disables controls;
+restored Home enables them. Firmware62 suites pass after adapting a legacy Reset
+redraw observer to banded clears; ARM14 FLASH62532/63488B, RAM25000/32768B. Wake
+STATUS max8ms is synthetic, not a board measurement. This new fix needs hardware
+validation; Qt event delivery/rendering was not executed by the agent.
+
+Next: pull firmware driver in SW_repo, Clean/Build/flash. Open GUI while saver is
+active; verify automatic wake and restored buttons, connected-idle keep-awake,
+then saver after closing GUI. Verify physical wake and modal rejection remain.
+Pull GUI main for tests/docs; running GUI code is unchanged. Older entries below
+are dated history; use this section as current implementation/test status.
+
+
 Branch main. GUI runtime30338ff6226874c66da821ec34cbe951e8e8514c is unchanged.
 Latest test source120b14fd0a2df3bd6f5a4cfb66898186a60d8f9d; following documentation
 commit records the investigation. Firmware driver implementation to flash:

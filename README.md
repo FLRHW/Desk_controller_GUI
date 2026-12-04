@@ -10,7 +10,12 @@ PySide6; Linux USB serial backend uses only the Python standard library.
 
 Use firmware **driver** from [Desk_controller_source](https://github.com/FLRHW/Desk_controller_source).
 The USB foreground timing fix is required for remote-movement retesting.
-Enumeration/read-only telemetry are hardware-validated; remote motion and the fix
-still need bench validation. See docs/PROJECT_HANDOVER.md and docs/SESSION_STATE.md.
+Enumeration/read-only telemetry and basic GUI Raise/Lower/presets are hardware-
+validated; the screensaver wake fix still needs bench validation. See docs/PROJECT_HANDOVER.md and docs/SESSION_STATE.md.
 
 Offline checks: `python3 -m unittest discover -s tests -v` (no Qt/device required).
+
+With the current firmware, opening the GUI wakes the board display and keeps it
+awake while connected. Closing the GUI restores its configured screensaver timer.
+Settings/calibration on the board still block remote movement. This wake fix is
+awaiting hardware confirmation; basic GUI Raise/Lower and presets are confirmed.
