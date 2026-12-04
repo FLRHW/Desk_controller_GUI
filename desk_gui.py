@@ -13,10 +13,13 @@ class Transport:
             time.sleep(.1)
             termios.tcflush(self.fd, termios.TCIOFLUSH)
             self.decoder = Decoder()
+            self.last_reply = 0.0
         except Exception:
             self.close()
             raise
     def exchange(self, cmd, seq, arg=0, token=0):
+        if self.last_reply:
+            time.sleep(max(0, .010-(time.monotonic()-self.last_reply)))
         deadline = time.monotonic()+.075
         data = request(cmd,seq,arg,token)
         while data:
@@ -30,8 +33,9 @@ class Transport:
             if not chunk: raise OSError('USB disconnected')
             for r in self.decoder.feed(chunk):
                 if r.command == cmd and r.sequence == seq:
+                    self.last_reply = time.monotonic()
                     return r
-        raise TimeoutError('No matching DT reply')
+        raise TimeoutError(f'No matching DT reply: {cmd.name}, sequence {seq}')
     def close(self):
         try:
             fcntl.ioctl(self.fd,termios.TIOCMBIC,array.array('i',[termios.TIOCM_DTR]))
@@ -138,13 +142,15 @@ def main():
             try:
                 if args.demo: t=Demo()
                 else:
-                    candidates=[args.port] if args.port else sorted(glob.glob('/dev/serial/by-id/*Desk*Controller*'))
+                    candidates=[args.port] if args.port else sorted(set(glob.glob('/dev/serial/by-id/*Desk*Controller*') + glob.glob('/dev/serial/by-id/*STM32*Virtual*ComPort*')))
                     if len(candidates)!=1: raise RuntimeError('Specify --port /dev/ttyACM0 (exactly one controller required)')
                     t=Transport(candidates[0])
                 c=Controller(t)
                 r=c.tick()
                 if r.result!=Result.OK: raise RuntimeError('STATUS failed')
                 self.snapshot.emit(r); self.message.emit('SIMULATION' if args.demo else 'Connected')
+                # Match the proven read-only polling cadence from the first reply.
+                time.sleep(.095)
                 while True:
                     start=time.monotonic()
                     with self.lock:
@@ -156,6 +162,21 @@ def main():
                             if action[0]=='stop': r=c.stop()
                             else: r=c.start(*action)
                         else: r=c.tick()
+                    except TimeoutError as e:
+                        if action is not None or c.mode or c.token:
+                            raise
+                        # Idle STATUS only: clear stale display, discard pending input,
+                        # reopen to reset CDC session, then verify with STATUS only.
+                        self.snapshot.emit(None)
+                        self.message.emit('Recovering idle connection: '+str(e))
+                        with self.lock:
+                            self.pending=None; self.held=None; self.active='recovering'
+                        t.close(); t=None
+                        time.sleep(.2)
+                        t=Transport(candidates[0]); c=Controller(t)
+                        r=c.tick()
+                        if r.result!=Result.OK: raise RuntimeError('Recovery STATUS failed')
+                        self.message.emit('Connected (recovered)')
                     except RuntimeError as e:
                         self.message.emit(str(e)); r=c.reply
                     with self.lock: self.active=c.mode
@@ -189,7 +210,7 @@ def main():
                 b.clicked.connect(lambda checked=False,n=i:self.worker.action('preset',n))
                 presets.addWidget(b); self.presets.append(b)
             self.stop=QtWidgets.QPushButton('STOP'); self.stop.setMinimumHeight(48)
-            self.stop.setStyleSheet('background:#a52626;color:white;font-weight:bold')
+            self.stop.setStyleSheet('QPushButton:enabled {background:#a52626;color:white;font-weight:bold}')
             self.stop.clicked.connect(lambda:self.worker.action('stop')); left.addWidget(self.stop)
             self.jogs=[]
             for label,n in [('↑ Raise',1),('↓ Lower',2)]:
@@ -205,7 +226,7 @@ def main():
             self.worker.snapshot.connect(self.render); self.worker.message.connect(self.connection.setText)
             self.worker.start()
         def render(self,r):
-            enabled=bool(r and r.flags&1 and not r.data[29] and not r.flags&2)
+            enabled=bool(r and r.flags&1 and not r.data[29] and not r.flags&2 and r.data[28]==0)
             for b in self.presets+self.jogs:
                 # Keep a held jog enabled so Qt can deliver its release.
                 b.setEnabled(enabled or (b in self.jogs and b.isDown() and r is not None and not r.data[29]))
