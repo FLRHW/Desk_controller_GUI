@@ -69,6 +69,43 @@ class SerialTests(unittest.TestCase):
         self.assertEqual([x[3] for x in t.calls],[0,1,1,0])
         self.assertIsNone(c.mode); self.assertEqual(c.token,0)
 
+    def test_preset_waits_for_target_sound_before_stop(self):
+        class Fake:
+            def __init__(self): self.calls=[]; self.poll=0
+            def exchange(self,op,seq,arg=0,token=0):
+                self.calls.append(op)
+                packet=bytearray(reply(op,seq))
+                if op==C.KEEPALIVE:
+                    self.poll+=1
+                    if self.poll<=3: packet[7]|=128
+                packet[63]=crc8(packet[:63]); return gui.decode(packet)
+        t=Fake(); c=gui.Controller(t); c.start('preset',0)
+        for _ in range(3):
+            c.tick(); self.assertEqual(c.mode,'preset'); self.assertNotIn(C.STOP,t.calls)
+        c.tick(); self.assertEqual(t.calls[-2:],[C.KEEPALIVE,C.STOP]); self.assertIsNone(c.mode)
+        self.assertEqual(t.calls.count(C.PRESET),1)
+
+    def test_rejected_jog_preserves_invalid_sound_but_stop_wins(self):
+        for explicit_stop in (False,True):
+            with self.subTest(explicit_stop=explicit_stop):
+                class Fake:
+                    def __init__(self): self.calls=[]; self.poll=0
+                    def exchange(self,op,seq,arg=0,token=0):
+                        self.calls.append(op); packet=bytearray(reply(op,seq))
+                        if op==C.JOG: packet[6]=Result.RANGE; packet[7]|=128
+                        if op==C.KEEPALIVE:
+                            self.poll+=1
+                            if self.poll==1: packet[7]|=128
+                        packet[63]=crc8(packet[:63]); return gui.decode(packet)
+                t=Fake(); c=gui.Controller(t)
+                with self.assertRaisesRegex(RuntimeError,'RANGE'): c.start('jog',2)
+                self.assertEqual(c.mode,'notification'); self.assertNotIn(C.STOP,t.calls)
+                if explicit_stop: c.stop()
+                else:
+                    c.tick(); self.assertEqual(c.mode,'notification'); c.tick()
+                self.assertEqual(t.calls[-1],C.STOP); self.assertIsNone(c.mode)
+                self.assertEqual(t.calls.count(C.JOG),1)
+
     def test_uncertain_jog_is_not_retried(self):
         class Fake:
             def __init__(self): self.calls=[]
@@ -96,11 +133,19 @@ class FocusTests(unittest.TestCase):
         class QtCore:
             class QEvent: ActivationChange=1
         namespace={'threading':threading,'Base':Base,'QtCore':QtCore,'struct':struct}
-        for name,methods in [('Worker',{'action','release'}),('Window',{'changeEvent','hideEvent','render'})]:
+        for name,methods in [('Worker',{'action','release','update_mode'}),('Window',{'changeEvent','hideEvent','render'})]:
             node=classes[name]; node.bases=[ast.Name(id='Base',ctx=ast.Load())]
             node.body=[n for n in node.body if isinstance(n,ast.FunctionDef) and n.name in methods]
             exec(compile(ast.fix_missing_locations(ast.Module(body=[node],type_ignores=[])),gui.__file__,'exec'),namespace)
         cls.Worker=namespace['Worker']; cls.Window=namespace['Window']
+    def test_rejected_jog_release_preserves_notice_and_queued_stop(self):
+        w=self.Worker(); w.lock=threading.Lock(); w.pending=w.active=w.held=None
+        w.action('jog',2); w.pending=None; w.update_mode('notification'); w.release()
+        self.assertIsNone(w.pending); self.assertIsNone(w.held)
+        w.action('stop'); self.assertEqual(w.pending,('stop',0))
+        # Release/Stop arriving while the request was uncertain is never discarded.
+        w.update_mode('notification'); self.assertEqual(w.pending,('stop',0))
+
     def test_home_availability_reenables_controls_after_wake(self):
         class Widget:
             def isDown(self): return False

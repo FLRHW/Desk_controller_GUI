@@ -94,7 +94,15 @@ class Controller:
         if mode=='preset': self.target=struct.unpack_from('<H',r.data,40+arg*2)[0]*100
         r=self.send({'jog':C.JOG,'preset':C.PRESET,'reset':C.RESET}[mode],arg)
         if r.result not in ((Result.OK,Result.RESET_WAIT) if mode=='reset' else (Result.OK,)):
-            reason=r.result.name; self.stop(); raise RuntimeError(reason)
+            reason=r.result.name
+            if (r.result in (Result.RANGE,Result.NOT_READY) and r.flags&128
+                    and r.data[28]==0 and not r.data[29] and r.session==self.token):
+                # Motion was rejected. Let its board-generated notification finish;
+                # STOP would cancel it, including during the silent startup guard.
+                self.mode='notification'; self.target=None
+            else:
+                self.stop()
+            raise RuntimeError(reason)
         if mode=='reset' and r.result==Result.OK: self.mode=None; self.token=0
         return r
     def tick(self):
@@ -105,7 +113,7 @@ class Controller:
         if r.result not in ((Result.RESET_WAIT,) if self.mode=='reset' else (Result.OK,)) or r.session!=self.token or (r.data[29] and self.mode!='reset'):
             self.mode=None; self.token=0
             return r
-        if self.mode=='preset' and r.data[28]==0:
+        if self.mode in ('preset','notification') and r.data[28]==0 and not r.flags&128:
             return self.stop()
         return r
 
@@ -134,6 +142,12 @@ def main():
             with self.lock:
                 if self.held:
                     self.held=None; self.pending=('stop',0)
+        def update_mode(self,mode):
+            with self.lock:
+                self.active=mode
+                # A rejected jog never became a held movement. Subsequent release
+                # must not erase its notification; an already queued STOP wins.
+                if mode=='notification': self.held=None
         def shutdown(self):
             with self.lock:
                 self.quit_flag=True; self.held=None
@@ -179,7 +193,7 @@ def main():
                         self.message.emit('Connected (recovered)')
                     except RuntimeError as e:
                         self.message.emit(str(e)); r=c.reply
-                    with self.lock: self.active=c.mode
+                    self.update_mode(c.mode)
                     if r: self.snapshot.emit(r)
                     # Wake promptly for STOP/release, without flooding the link.
                     while time.monotonic()-start<.095:
