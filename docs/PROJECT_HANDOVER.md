@@ -1,5 +1,29 @@
 # Desk Controller GUI handover
 
+## Approved application icon — 2026-12-04
+
+Implementation ae5ccdae80094e89d0eb663b3b02939db0997ea6; following documentation
+commit records the delivery. User selected concept D with inverted colours:
+a white adjustable desk and vertical double arrow on a black rounded-square tile.
+assets/desk-controller.svg is the clean editable vector version of that design;
+assets/desk-controller.png is its512px export with transparent outer corners.
+The application loads the PNG using a path relative to desk_gui.py, sets its
+application name to Desk Controller, and applies the icon before creating Window.
+PNG avoids adding an SVG-plugin dependency to normal execution. PyQt5 and PySide6
+import QtGui from their existing bindings. No firmware/USB/motion behavior changed.
+
+Validation: all8 existing GUI tests pass. Actual PyQt5 offscreen --demo smoke
+passed: application and inherited window icon are non-null, pixmaps load at16,
+24,32,48,64,128,256 and512px, launch from a different current directory works,
+and demo worker/window shut down cleanly. PNG and SVG were visually inspected;
+QtSvg was used only to export the source asset, not by the running application.
+PySide6 and the user's KDE/Wayland desktop/taskbar presentation were not executed.
+No desktop launcher installation or global icon-theme changes are included.
+
+Pull GUI main and restart it to load the icon; no firmware flash or new runtime
+dependency is needed. Hardware confirmation of the preceding sound-cleanup and
+screensaver changes is still pending. Earlier sections retain dated evidence.
+
 ## GUI notification cancellation fix — 2026-12-04
 
 GUI implementation `ea719bcd5378b8ee0c2fe829c6abd49e928f3631`; firmware regression source

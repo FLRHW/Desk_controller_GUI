@@ -23,3 +23,6 @@ awaiting hardware confirmation; basic GUI Raise/Lower and presets are confirmed.
 The GUI lets the board finish target-reached and prohibited-action sounds before
 its automatic session cleanup. STOP still cancels immediately; motion is never
 retried automatically. This notification fix awaits hardware confirmation.
+
+The application uses the selected white-on-black desk icon. Editable SVG and PNG
+assets are included under `assets/`; restarting after an update loads the icon.
