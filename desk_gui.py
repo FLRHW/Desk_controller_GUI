@@ -273,6 +273,7 @@ def main():
             else: event.ignore()
     app=QtWidgets.QApplication([])
     app.setApplicationName('Desk Controller')
+    app.setDesktopFileName('desk-controller')
     app.setWindowIcon(QtGui.QIcon(str(APP_ICON)))
     w=Window(); w.show()
     return app.exec() if hasattr(app,'exec') else app.exec_()
