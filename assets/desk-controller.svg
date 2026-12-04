@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Desk Controller — inverted D</title>
+  <rect width="512" height="512" rx="96" fill="#000"/>
+  <g fill="#fff">
+    <rect x="44" y="114" width="424" height="50" rx="22"/>
+    <rect x="103" y="151" width="47" height="101" rx="7"/>
+    <rect x="362" y="151" width="47" height="101" rx="7"/>
+    <rect x="111" y="242" width="31" height="128"/>
+    <rect x="370" y="242" width="31" height="128"/>
+    <rect x="62" y="355" width="128" height="40" rx="20"/>
+    <rect x="322" y="355" width="128" height="40" rx="20"/>
+    <path d="M256 194 L287 228 Q292 235 283 235 H266 V310 H283 Q292 310 287 317 L256 350 L225 317 Q220 310 229 310 H246 V235 H229 Q220 235 225 228 Z" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+</svg>

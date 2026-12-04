@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Linux DT v1 desktop remote. No motion on startup."""
 import argparse, array, fcntl, glob, os, select, struct, termios, time, tty, threading
+from pathlib import Path
 from desk_usb_protocol import Command as C, Result, Decoder, request, decode, crc8
+
+APP_ICON = Path(__file__).resolve().parent / 'assets' / 'desk-controller.png'
 
 class Transport:
     def __init__(self, path):
@@ -121,10 +124,10 @@ def main():
     p=argparse.ArgumentParser(); p.add_argument('--demo',action='store_true'); p.add_argument('--port')
     args=p.parse_args()
     try:
-        from PyQt5 import QtCore,QtWidgets
+        from PyQt5 import QtCore,QtGui,QtWidgets
         Signal=QtCore.pyqtSignal
     except ImportError:
-        from PySide6 import QtCore,QtWidgets
+        from PySide6 import QtCore,QtGui,QtWidgets
         Signal=QtCore.Signal
     class Worker(QtCore.QThread):
         snapshot=Signal(object); message=Signal(str)
@@ -268,6 +271,10 @@ def main():
             self.worker.shutdown()
             if self.worker.wait(1500): event.accept()
             else: event.ignore()
-    app=QtWidgets.QApplication([]); w=Window(); w.show(); return app.exec() if hasattr(app,'exec') else app.exec_()
+    app=QtWidgets.QApplication([])
+    app.setApplicationName('Desk Controller')
+    app.setWindowIcon(QtGui.QIcon(str(APP_ICON)))
+    w=Window(); w.show()
+    return app.exec() if hasattr(app,'exec') else app.exec_()
 
 if __name__=='__main__': raise SystemExit(main())
