@@ -1,5 +1,40 @@
 # Session state — 2026-12-04
 
+## KDE taskbar launcher — 2026-12-04
+
+Implementation5037dd068d3300ba7aafbf70b5363c1bdf973215; following documentation
+commit records the delivery. User still saw a generic icon in the taskbar after
+setting Qt's window icon. Added matching desktop-file identity desk-controller
+and a standard-library user launcher installer: scripts/install_desktop.py.
+It writes XDG_DATA_HOME/applications/desk-controller.desktop (default
+~/.local/share/applications), with the selected PNG's absolute path, current
+checkout's desk_gui.py and chosen Python interpreter. Default interpreter is the
+one running the installer; recommend /usr/bin/python3 on the user's Kubuntu setup.
+No sudo, USB opening, motion, autostart or global desktop settings are involved.
+Re-running updates this launcher; re-run if moving the checkout. Interpreter
+symlinks are preserved, e.g. /usr/bin/python3 instead of locking a minor version.
+
+Qt setDesktopFileName('desk-controller') matches the launcher filename, alongside
+the existing Desk Controller app name/window icon. StartupWMClass is Desk Controller
+for X11 matching. Existing transport, focus, presets, sounds and firmware unchanged.
+Desktop entry Exec arguments use desktop-specific quoting (not shell quoting).
+
+Verification:11/11 GUI tests pass. New tests cover user installation/relocation,
+missing-input rejection and real GIO parsing/launch of a harmless dummy program
+from a path containing spaces, percent, quotes, dollar, backtick and backslash.
+Normal generated entries pass desktop-file-validate. Actual PyQt5 offscreen demo
+confirms desktopFileName, application/window icon and clean shutdown. User's
+KDE/Wayland taskbar grouping/pinning and X11 WM_CLASS matching remain unvalidated;
+no desktop session or desk hardware was controlled by these tests. Earlier icon
+smoke/transport results remain as recorded; no firmware rebuild is needed.
+
+User steps: close existing GUI, pull main, run
+/usr/bin/python3 scripts/install_desktop.py from GUI checkout, launch Desk Controller
+from KDE Applications, remove any old generic pinned shortcut, then right-click
+the new running taskbar icon and choose Pin to Task Manager. If not immediately
+listed, rebuild KDE's menu cache using kbuildsycoca6 --noincremental. This install
+command creates only the user's launcher and does not pin anything automatically.
+
 ## Approved application icon — 2026-12-04
 
 Implementation ae5ccdae80094e89d0eb663b3b02939db0997ea6; following documentation

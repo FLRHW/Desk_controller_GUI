@@ -26,3 +26,22 @@ retried automatically. This notification fix awaits hardware confirmation.
 
 The application uses the selected white-on-black desk icon. Editable SVG and PNG
 assets are included under `assets/`; restarting after an update loads the icon.
+
+## Application menu and taskbar
+
+Close the GUI. From this checkout, install the user launcher:
+
+```sh
+/usr/bin/python3 scripts/install_desktop.py
+```
+
+Open **Desk Controller** from KDE's Applications menu. Remove any old generic
+pinned shortcut, then right-click the new running desk icon and choose
+**Pin to Task Manager**. The launcher and Qt desktop identity match so KDE can
+associate the application with its icon. No sudo or new dependency is required.
+If the menu entry has not appeared, run `kbuildsycoca6 --noincremental`.
+
+The default launcher is `~/.local/share/applications/desk-controller.desktop`
+(or under your `XDG_DATA_HOME`). It points to this checkout and the Python used
+to run the installer. Run it again after moving the checkout; use
+`--python /path/to/python` to select another existing Qt-enabled interpreter.
