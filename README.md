@@ -22,14 +22,14 @@ awaiting hardware confirmation; basic GUI Raise/Lower and presets are confirmed.
 
 The GUI lets the board finish target-reached and prohibited-action sounds before
 its automatic session cleanup. STOP still cancels immediately; motion is never
-retried automatically. This notification fix awaits hardware confirmation.
+retried automatically. Preset-arrival sound (once) and prohibited-action sound\nat minimum height are hardware-confirmed.
 
 After USB loss, the GUI clears stale controls and keeps trying to reconnect. It
 rediscovers the controller (or retries the explicit `--port`) and verifies STATUS
 before restoring the display. An interrupted move never resumes automatically;
 press a movement button again after reconnection. Keep the GUI open while
 unplugging/reconnecting; restarting it should no longer be necessary. This new
-reconnect behavior is offline-tested and awaits hardware confirmation.
+reconnect behavior is hardware-confirmed: status and controls recover without\nrestarting the GUI, and motion stays stopped until a fresh command.
 
 The application uses the selected white-on-black desk icon. Editable SVG and PNG
 assets are included under `assets/`; restarting after an update loads the icon.
