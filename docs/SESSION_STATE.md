@@ -1,14 +1,39 @@
 # Session state — 2026-12-04
 
+## GUI motion hardware checks — 2026-12-06
+
+User confirms the following on physical hardware with updated IWDG firmware:
+- Manual Raise/Lower stops on button release.
+- Manual movement stops when the GUI loses window focus.
+- M1-M3 preset travel continues when the GUI loses window focus.
+- The GUI Stop button works.
+
+Record user-reported hardware PASS for these specific U2/U3 cases. Separate
+minimise, GUI-close, arrival/prohibited melody, cable loss, keepalive expiry and
+reconnect/no-resume cases are not established by this report. Exact running GUI
+commit was not supplied; no GUI code changed during this test sequence. Firmware
+runtime remains e029c325 (user updated local checkout to0f5909e and rebuilt).
+
+Next requested bench check: short GUI preset, unplug USB only while retaining
+board/motor power, verify stop and no old movement resumption after reconnect.
+Keep local touchscreen available for stop. This U4 check is pending.
+
+Firmware watchdog evidence, recorded in its RELEASE_VALIDATION.md: user confirmed
+halt/reset and recovery notice with freeze0/PR3/RLR1999, Home/menu recovery,
+normal menu/screensaver responsiveness without unwanted resets, low PWM/INA/INB/
+SEL0 through reset/startup, then normal powered UI/movement. This does not cover
+exact expiry timing, separate foreground/IRQ injected stalls or watchdog reset
+during powered travel. Earlier purported edc9af4 normal-use evidence was actually
+old localcf2c86e; it was superseded by the subsequent updated-firmware tests.
+Docs-only update; no code/assets/settings change, new build or test suite run.
+
 ## Reported normal-operation check / sound backlog — 2026-12-06
 
-User confirms firmware **edc9af4** is flashed and running, with responsive
-operation throughout and no reboot or WATCHDOG RESET notice during the requested
-normal-operation exercise. Record this as a **user-reported hardware pass for
-normal operation without nuisance watchdog resets**. It does not validate forced
-watchdog expiry, reset/pin timing, flash rollover or the remaining protection/USB
-fault matrix. Those checks remain pending in RELEASE_VALIDATION.md. Runtime
-firmware remains e029c325fb0689816d43ddec0a6dbe0e231c9b6a.
+Historical report corrected: the initial normal-use check was actually on local
+cf2c86e, without IWDG. The user subsequently updated to0f5909e, rebuilt and
+confirmed watchdog halt/reset, recovery, normal responsiveness and low driver
+control signals during reset. Firmware runtime remains e029c325; see the latest
+hardware-check section above and firmware RELEASE_VALIDATION.md for scope.
 
 Two new requests are backlog-only:
 - FW-23: increase the selectable sound-current ceiling maximum from3A to8A,
