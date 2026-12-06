@@ -133,9 +133,10 @@ def main():
         snapshot=Signal(object); message=Signal(str)
         def __init__(self):
             super().__init__(); self.lock=threading.Lock(); self.pending=None; self.quit_flag=False
-            self.held=None; self.active=None
+            self.held=None; self.active='connecting'
         def action(self,mode,arg=0):
             with self.lock:
+                if self.active=='connecting': return
                 if mode=='stop':
                     self.held=None; self.pending=('stop',0)
                 elif self.pending is None and self.active is None:
@@ -154,63 +155,77 @@ def main():
         def shutdown(self):
             with self.lock:
                 self.quit_flag=True; self.held=None
-        def run(self):
-            c=None; t=None
-            try:
-                if args.demo: t=Demo()
-                else:
-                    candidates=[args.port] if args.port else sorted(set(glob.glob('/dev/serial/by-id/*Desk*Controller*') + glob.glob('/dev/serial/by-id/*STM32*Virtual*ComPort*')))
-                    if len(candidates)!=1: raise RuntimeError('Specify --port /dev/ttyACM0 (exactly one controller required)')
-                    t=Transport(candidates[0])
-                c=Controller(t)
-                r=c.tick()
-                if r.result!=Result.OK: raise RuntimeError('STATUS failed')
-                self.snapshot.emit(r); self.message.emit('SIMULATION' if args.demo else 'Connected')
-                # Match the proven read-only polling cadence from the first reply.
-                time.sleep(.095)
-                while True:
-                    start=time.monotonic()
+        def disconnect_inputs(self):
+            with self.lock:
+                self.pending=None; self.held=None; self.active='connecting'
+        def run_connected(self,c):
+            # Match the proven read-only polling cadence from the first reply.
+            time.sleep(.095)
+            while True:
+                start=time.monotonic()
+                with self.lock:
+                    if self.quit_flag: return
+                    action=self.pending; self.pending=None
+                    if action and action[0]!='stop': self.active=action[0]
+                try:
+                    if action:
+                        if action[0]=='stop': r=c.stop()
+                        else: r=c.start(*action)
+                    else: r=c.tick()
+                except RuntimeError as e:
+                    self.message.emit(str(e)); r=c.reply
+                self.update_mode(c.mode)
+                if r: self.snapshot.emit(r)
+                # Wake promptly for STOP/release, without flooding the link.
+                while time.monotonic()-start<.095:
                     with self.lock:
-                        if self.quit_flag: break
-                        action=self.pending; self.pending=None
-                        if action and action[0]!='stop': self.active=action[0]
-                    try:
-                        if action:
-                            if action[0]=='stop': r=c.stop()
-                            else: r=c.start(*action)
-                        else: r=c.tick()
-                    except TimeoutError as e:
-                        if action is not None or c.mode or c.token:
-                            raise
-                        # Idle STATUS only: clear stale display, discard pending input,
-                        # reopen to reset CDC session, then verify with STATUS only.
-                        self.snapshot.emit(None)
-                        self.message.emit('Recovering idle connection: '+str(e))
-                        with self.lock:
-                            self.pending=None; self.held=None; self.active='recovering'
-                        t.close(); t=None
-                        time.sleep(.2)
-                        t=Transport(candidates[0]); c=Controller(t)
-                        r=c.tick()
-                        if r.result!=Result.OK: raise RuntimeError('Recovery STATUS failed')
-                        self.message.emit('Connected (recovered)')
-                    except RuntimeError as e:
-                        self.message.emit(str(e)); r=c.reply
-                    self.update_mode(c.mode)
-                    if r: self.snapshot.emit(r)
-                    # Wake promptly for STOP/release, without flooding the link.
-                    while time.monotonic()-start<.095:
-                        with self.lock:
-                            if self.pending or self.quit_flag: break
-                        time.sleep(.005)
-            except Exception as e:
-                self.message.emit('Disconnected: '+str(e))
-                self.snapshot.emit(None)
-            finally:
-                if c and c.mode:
-                    try: c.stop()
-                    except Exception: pass
-                if t: t.close()
+                        if self.pending or self.quit_flag: break
+                    time.sleep(.005)
+        def run(self):
+            recovered=False
+            while True:
+                with self.lock:
+                    if self.quit_flag: return
+                c=None; t=None
+                try:
+                    if args.demo: t=Demo()
+                    else:
+                        # Rediscover after unplug/re-enumeration; never choose
+                        # arbitrarily when more than one controller is present.
+                        candidates=[args.port] if args.port else sorted(set(glob.glob('/dev/serial/by-id/*Desk*Controller*') + glob.glob('/dev/serial/by-id/*STM32*Virtual*ComPort*')))
+                        if len(candidates)!=1: raise RuntimeError('Specify --port /dev/ttyACM0 (exactly one controller required)')
+                        t=Transport(candidates[0])
+                    c=Controller(t)
+                    r=c.tick()  # Reconnection is read-only: no ACQUIRE or replay.
+                    if r.result!=Result.OK: raise RuntimeError('STATUS failed')
+                    with self.lock:
+                        if self.quit_flag: return
+                        self.pending=None; self.held=None; self.active=None
+                    self.snapshot.emit(r)
+                    self.message.emit('SIMULATION' if args.demo else 'Connected (recovered)' if recovered else 'Connected')
+                    self.run_connected(c)
+                    return
+                except Exception as e:
+                    # Gate input before notifying Qt; queued presses/releases
+                    # from the old connection must not reach a new session.
+                    self.disconnect_inputs()
+                    self.snapshot.emit(None)
+                    self.message.emit('Disconnected; reconnecting: '+str(e))
+                finally:
+                    self.disconnect_inputs()
+                    if c and c.mode:
+                        try: c.stop()
+                        except Exception: pass
+                    if t:
+                        try: t.close()
+                        except OSError: pass
+                recovered=True
+                # Retry connection/status only, with promptly cancellable wait.
+                retry_at=time.monotonic()+.5
+                while time.monotonic()<retry_at:
+                    with self.lock:
+                        if self.quit_flag: return
+                    time.sleep(.025)
     class Window(QtWidgets.QWidget):
         def __init__(self):
             super().__init__(); self.setWindowTitle('Desk Controller'+(' — DEMO' if args.demo else ''))

@@ -24,6 +24,13 @@ The GUI lets the board finish target-reached and prohibited-action sounds before
 its automatic session cleanup. STOP still cancels immediately; motion is never
 retried automatically. This notification fix awaits hardware confirmation.
 
+After USB loss, the GUI clears stale controls and keeps trying to reconnect. It
+rediscovers the controller (or retries the explicit `--port`) and verifies STATUS
+before restoring the display. An interrupted move never resumes automatically;
+press a movement button again after reconnection. Keep the GUI open while
+unplugging/reconnecting; restarting it should no longer be necessary. This new
+reconnect behavior is offline-tested and awaits hardware confirmation.
+
 The application uses the selected white-on-black desk icon. Editable SVG and PNG
 assets are included under `assets/`; restarting after an update loads the icon.
 
