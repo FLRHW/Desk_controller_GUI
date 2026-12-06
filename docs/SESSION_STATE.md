@@ -1,5 +1,32 @@
 # Session state — 2026-12-04
 
+## IWDG coordination / timed development — 2026-12-06
+
+GUI implementation `75af42cd6c596bf8727e67c3f05e52f3117e5d7e` marks timed estimates as under development.
+Firmware driver source `e029c325fb0689816d43ddec0a6dbe0e231c9b6a` adds a supervised2s nominal independent
+watchdog and local WATCHDOG RESET acknowledgement. During that recovery the GUI
+may read STATUS but Home is unavailable; it cannot acquire or dismiss the local
+notice. No old motion/session resumes; existing stopped-height/dirty/stale-consent
+policy remains. USB300ms lease, GUI75ms deadline,95ms cadence/10ms spacing,
+manual focus/release stop and preset/minimised behaviour are unchanged.
+
+User accepts re-referencing/recalibration after interrupted movement; firmware
+single-page rollover limitation is still documented. First-release timed accuracy
+is low priority/under development. Future user-approved automatic endpoint
+recalibration is backlog only, with no autonomous traversal at boot/reset.
+
+GUI11/11 tests pass including actual render-method development label. Firmware65
+host suites and actual ARM14 build pass: FLASH62848/63488B (640 free), RAM25008/
+32768B. No new board/Qt rendering result claimed. Firmware IWDG/reset/pin timings
+and GUI presentation need hardware confirmation. Motor-protection and USB/GUI
+bench checks are prepared in firmware [RELEASE_VALIDATION.md](https://github.com/FLRHW/Desk_controller_source/blob/driver/docs/RELEASE_VALIDATION.md),
+with prior successes separated from pending tests. The user must run/observe the
+board checks; the agent has not programmed or exercised this hardware.
+
+Next: flash new driver firmware and verify startup/OFF pins/long user waits first;
+pull GUI main for the timed-development label. After a watchdog reset acknowledge
+the notice locally before trying GUI controls. Earlier sections are dated history.
+
 ## KDE taskbar launcher — 2026-12-04
 
 Implementation5037dd068d3300ba7aafbf70b5363c1bdf973215; following documentation

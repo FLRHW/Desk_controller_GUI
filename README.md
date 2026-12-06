@@ -45,3 +45,8 @@ The default launcher is `~/.local/share/applications/desk-controller.desktop`
 (or under your `XDG_DATA_HOME`). It points to this checkout and the Python used
 to run the installer. Run it again after moving the checkout; use
 `--python /path/to/python` to select another existing Qt-enabled interpreter.
+
+Timed-mode estimates are marked **under development** for the first release.
+With watchdog-enabled firmware, a watchdog restart requires acknowledgement on
+the board before GUI movement becomes available. See the firmware release
+validation guide for the pending hardware checks.
