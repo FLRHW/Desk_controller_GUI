@@ -254,7 +254,7 @@ def main():
             h=r.height_centi_cm
             self.height.setText('— cm' if h is None or h==-2147483648 else f'{h/100:.2f} cm')
             states=['Stopped','Starting','Raising','Lowering','Reversing','Fault','Stopping']
-            state=r.data[28]; mode='Timed / estimated' if r.data[46] else 'Encoder'
+            state=r.data[28]; mode='Timed / estimated (under development)' if r.data[46] else 'Encoder'
             self.state.setText((states[state] if state<len(states) else 'Unknown state')+' · '+mode+(' · uncertain' if r.flags&16 else ''))
             lo,hi,*heights=struct.unpack_from('<5H',r.data,36)
             for i,b in enumerate(self.presets): b.setText(f'M{i+1}\n{heights[i]} cm')

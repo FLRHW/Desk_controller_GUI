@@ -163,6 +163,9 @@ class FocusTests(unittest.TestCase):
             window.render(gui.decode(packet))
             self.assertTrue(all(b.enabled==home for b in window.presets+window.jogs))
             self.assertTrue(window.stop.enabled)
+        packet[46]=1;packet[63]=crc8(packet[:63])
+        window.render(gui.decode(packet))
+        self.assertIn('under development',window.state.text)
 
     def test_focus_loss_and_minimise_cancel_only_manual_controls(self):
         for event in ('changeEvent','hideEvent'):
