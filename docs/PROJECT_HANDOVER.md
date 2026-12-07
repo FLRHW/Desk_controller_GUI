@@ -2,6 +2,34 @@
 
 
 
+
+## Firmware jog encoder guards and release-document review — 2026-12-07
+
+Firmware driver delivery ca8c150871573c448beebee054912f7a6b3d0c65, implementation
+e6e42174eaf8e4b5351c6f722421ef705b83202c, now applies wrong-direction and1-second
+no-progress-after-ramp guards to encoder-mode Home/USB jogs as well as presets.
+Motor Test shows ENC CHECK OFF and bypasses only manual direction/progress
+inference; Back stops and clears that nonpersistent exemption. Current, clipping,
+switch/reference health, leases and emergency protection remain. Same USB fault
+status and local fault/reset UI are reused, no protocol/GUI runtime change.
+
+User hardware reports on the preceding firmware: presets stop WRONG DIRECTION
+with reversed encoder/motor configuration; disconnecting either ENCA or ENCB
+before/during a preset stops with NO PROGRESS. Manual jogs previously did not
+fault on missing counts. New jog guards are implemented/68-suite host-tested
+and ARM-built, not yet hardware-validated. Do not claim that prior preset passes
+validate the new manual implementation. Firmware FLASH63392/63488B (96free),
+RAM25016/32768B. New reference epoch/count baselines are per actual start, not
+per keepalive renewal. Reset does not restart movement; correct wiring/directions
+and actual height must be restored after deliberate faults.
+
+Firmware public docs now read as released-main previews, including a clearer
+architecture guide with PWM/current-envelope illustrations. Test/source/release
+bookkeeping stays in engineering documents. Maintainer will supply its own HEX
+under firmware/ after clean build. Draft firmware PR1 remains unmerged; no tag
+or release published. GUI main code/tests are unchanged; prior16-test result is
+carried forward, not rerun for this firmware-only update.
+
 ## Direction-mismatch hardware tests — 2026-12-07
 
 User deliberately reversed the encoder direction setting: manual Raise physically
