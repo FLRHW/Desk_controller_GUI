@@ -5,6 +5,35 @@
 
 
 
+
+## Approved Motor Test layout — 2026-12-07
+
+Firmware driver delivery9d9742287e0d910ae8c464567d1d076ce2926d06; implementation
+8950254a27c6f4a85474ddfe2400be6d19bd1845. User approved the mockup and requested
+HEIGHT LIMITS OFF beside MOTOR TEST in Values colour. It is now at125,2 (17chars,
+ends at312). A/B/ENC Text labels occupy the right of Count/Current/Height rows;
+bits and IDLE/POS/NEG readings use Values. No X4 or colons. All left values,
+including PWM OFF0% and other normal status, start at x110. Long numeric cells
+show OVERFLOW before overlapping the right column. The update loop caches each
+cell and erases only its tail; title/right labels cannot be cleared by updates.
+Actual fault indications remain red. Lower-left/Raise-right and Back are unchanged.
+
+69/69 firmware suites and actual ARM build pass. New real-HMI suite checks exact
+coordinates, distinct theme roles in both themes, A/B bit changes, encoder states,
+redraw isolation, screen fit and controls; existing slow-LCD/USB/stop/fault suites
+pass. FLASH63296/63488B (192free), RAM25016/32768B. The row update refactor saves188
+flash bytes versus the prior fix with4bytes free. Source fingerprints and candidate
+checksums are updated. Layout and diagnostic software-height fixes remain
+hardware-pending; prior jog faults/encoder-bypass hardware passes are retained.
+
+No motor policy, protection, persistence layout, protocol or GUI runtime change.
+GUI prior16-test result is carried forward, not rerun for this firmware UI update.
+Next user check: pull/clean/build/flash; verify live layout/colours and prior
+Motor Test boundary/exit checks, then restore correct wiring/directions/reference.
+README review and maintainer-built release HEX remain pending; no main firmware
+merge, version tag or published release.
+
+
 ## Motor Test software-height and indicator fix — 2026-12-07
 
 Firmware driver delivery76d1949f11ab04209be6583ee9289ade6f0a5ac4, implementation
