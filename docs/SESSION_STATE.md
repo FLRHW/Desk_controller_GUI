@@ -4,6 +4,36 @@
 
 
 
+
+## Motor Test software-height and indicator fix — 2026-12-07
+
+Firmware driver delivery76d1949f11ab04209be6583ee9289ade6f0a5ac4, implementation
+d12755cb481c4bef40a0f8351431e42d69300524, fixes Motor Test software-height
+interference after reversed encoder feedback crosses Min/Max. It bypasses local
+UI soft-bound preflight, diagnostic controller bounds/approach and soft-bound
+taper caps. Physical switches/current/clipping/reference-health/leases/emergency
+remain active; normal Home/USB motion retains soft limits and encoder guards.
+Back stops drive and removes the diagnostic exemption.
+
+User confirms prior diagnostic direction/progress bypass works, but discovered
+the height deadlock and a partly erased orange EN at the top. The supplied photo
+confirms the top warning overlaps A/B/X4. Indicator is now ENC/HEIGHT OFF in the
+free footer beside Back, using configured Highlights; count/current/height remain
+Values, labels Text. User's chosen palette is yellow Values, white Text and
+red/orange Highlights; do not hardcode those colours.
+
+68 firmware host suites and actual ARM build PASS: FLASH63484/63488B,4free;
+RAM25016/32768B. Real HMI reproduces the reported Min-bound Raise/Lower case;
+controller tests cover both software bounds and restored normal mode; timer backend
+verifies50ms release is not truncated by diagnostic overtravel. New height/label
+fixes are NOT hardware-validated. Pull/clean/build/flash and retest both controls
+outside configured bounds, label readability, physical switches and exit guards;
+restore correct wiring/directions/height afterwards.
+
+GUI code/protocol unchanged; prior16-test result carried forward, not rerun.
+No main firmware merge, tag or release. Any intended release HEX must be rebuilt
+from current source; another compiler may overflow the4-byte flash margin.
+
 ## Jog fault hardware confirmation — 2026-12-07
 
 Following the e6e42174 implementation (delivery bef5fcb), user confirms that both
