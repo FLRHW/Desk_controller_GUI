@@ -1,5 +1,28 @@
 # Session state — 2026-12-06
 
+## Final v1.0.0 integration hardware validation — 2026-12-08
+
+Following the successful 16/16 GUI regression run (candidate
+`174292e88a8904587cb63e75abed57c25587bc98`), user confirms all four requested
+hardware checks PASS with released firmware v1.0.0:
+
+- Live telemetry, manual Raise/Lower, preset movement and GUI STOP.
+- USB disconnection during preset movement stops travel; reconnect restores
+  communication without automatic movement resumption.
+- Physical Motor Test inhibits GUI movement; returning to Home restores controls.
+- Host suspend during preset movement stops travel; wake restores communication
+  without automatic movement resumption.
+
+Earlier user confirmations of KDE launcher/taskbar and normal screensaver
+restoration after GUI close remain PASS. These are user-reported functional
+observations; exact stop/expiry latency and exact running GUI SHA were not
+separately supplied. No full fault matrix or separate watchdog-recovery acquisition
+test is claimed. Timed positioning remains under development. No runtime source
+changes or new tests required by recording these results. Final recommended
+integration checklist is complete; remaining tasks are public README/release
+notes review, version tag and publication when authorized.
+
+
 ## First-release regression and desktop hardware confirmations — 2026-12-08
 
 Exact GUI main candidate `174292e88a8904587cb63e75abed57c25587bc98` was tested in GitHub Actions on Ubuntu 26.04.1 LTS / Python 3.14.4. All 16 unittest cases passed in 4.829 s, no skips: 3 desktop, 5 reconnect, 3 focus/render, 5 serial/controller. [Successful run](https://github.com/FLRHW/Desk_controller_GUI/actions/runs/48084617256). Isolated branch release-regression-v1.0.0 contains only the test workflow; first run failed before tests due to shallow checkout, corrected run explicitly checked out the candidate. No executable source change or release tag.
