@@ -1,5 +1,12 @@
 # Desk Controller GUI handover
 
+## First-release regression and desktop hardware confirmations — 2026-12-08
+
+Exact GUI main candidate `174292e88a8904587cb63e75abed57c25587bc98` was tested in GitHub Actions on Ubuntu 26.04.1 LTS / Python 3.14.4. All 16 unittest cases passed in 4.829 s, no skips: 3 desktop, 5 reconnect, 3 focus/render, 5 serial/controller. [Successful run](https://github.com/FLRHW/Desk_controller_GUI/actions/runs/48084617256). Isolated branch release-regression-v1.0.0 contains only the test workflow; first run failed before tests due to shallow checkout, corrected run explicitly checked out the candidate. No executable source change or release tag.
+
+User confirms KDE launcher/taskbar functionality and normal screensaver restoration after GUI close; mark these specific U10/U7 observations passed. This supersedes older pending statements. Exact timings and complete fault-injection matrix not measured. Firmware v1.0.0 is published; the earlier pending firmware release statements below are historical. Remaining recommended release check: short end-to-end smoke with the released firmware (live status, manual/preset/stop, USB loss/no automatic resume, menu/diagnostic gating if not already verified). Suspend and watchdog recovery acquisition remain separate unverified edge cases; timed positioning remains under development. Public README/release notes still require review before GUI v1.0.0 publication. No physical bench testing by the agent.
+
+
 
 
 
