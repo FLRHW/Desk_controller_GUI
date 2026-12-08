@@ -4,6 +4,10 @@ Linux desktop application for monitoring and remotely controlling an adjustable 
 
 The application provides access to the main desk controls through a USB connection, complementing the controller's integrated touchscreen.
 
+| Stationary | Movement in progress |
+| --- | --- |
+| ![Desk Controller GUI stationary](assets/desk-controller-stopped.webp) | ![Desk Controller GUI raising](assets/desk-controller-raising.webp) |
+
 ## Features
 
 - Manual Raise and Lower controls.

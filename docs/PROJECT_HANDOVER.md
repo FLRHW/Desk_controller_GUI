@@ -1,5 +1,15 @@
 # Desk Controller GUI handover
 
+## Public GUI release preparation — 2026-12-08
+
+Maintainer approved the public README and v1.0.0 release notes. Both real hardware
+screenshots (stationary and raising) are included under assets/ and referenced in
+the README. No executable source changes since the 16/16 regression candidate
+174292e88a8904587cb63e75abed57c25587bc98. First-release validation complete;
+release publication uses the approved RELEASE_NOTES.md and the final main commit.
+Timed positioning remains under development.
+
+
 ## Final v1.0.0 integration hardware validation — 2026-12-08
 
 Following the successful 16/16 GUI regression run (candidate
