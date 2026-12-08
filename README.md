@@ -1,59 +1,203 @@
 # Desk Controller GUI
 
-Linux Qt Home remote for Desk Controller. Raise/Lower remain on the right; release
-or loss of focus stops manual movement. Automatic presets continue while inactive
-or minimised. Firmware owns motion, safety, calibration and settings.
+Linux desktop application for monitoring and remotely controlling an adjustable desk equipped with the Desk Controller ([hardware](https://github.com/FLRHW/Desk_controller) and [firmware](https://github.com/FLRHW/Desk_controller_source)).
 
-Run `/usr/bin/python3 desk_gui.py --demo` for simulation or
-`/usr/bin/python3 desk_gui.py --port /dev/ttyACM0` for hardware. Requires PyQt5 or
-PySide6; Linux USB serial backend uses only the Python standard library.
+The application provides access to the main desk controls through a USB connection, complementing the controller's integrated touchscreen.
 
-Use firmware **driver** from [Desk_controller_source](https://github.com/FLRHW/Desk_controller_source).
-The USB foreground timing fix is required for remote-movement retesting.
-Enumeration/read-only telemetry and basic GUI Raise/Lower/presets are hardware-
-validated; the screensaver wake fix still needs bench validation. See docs/PROJECT_HANDOVER.md and docs/SESSION_STATE.md.
+## Features
 
-Offline checks: `python3 -m unittest discover -s tests -v` (no Qt/device required).
+- Manual Raise and Lower controls.
+- Automatic movement to three stored height presets (M1–M3).
+- Live desk height, movement state, motor current and configured height limits.
+- Stop button for interrupting movement.
+- Motor fault indication and acknowledgement.
+- Automatic USB device detection and reconnection.
+- Automatic wake-up of the controller's display.
 
-With the current firmware, opening the GUI wakes the board display and keeps it
-awake while connected. Closing the GUI restores its configured screensaver timer.
-Settings/calibration on the board still block remote movement. This wake fix is
-awaiting hardware confirmation; basic GUI Raise/Lower and presets are confirmed.
+## Requirements
 
-The GUI lets the board finish target-reached and prohibited-action sounds before
-its automatic session cleanup. STOP still cancels immediately; motion is never
-retried automatically. Preset-arrival sound (once) and prohibited-action sound\nat minimum height are hardware-confirmed.
+### Hardware
 
-After USB loss, the GUI clears stale controls and keeps trying to reconnect. It
-rediscovers the controller (or retries the explicit `--port`) and verifies STATUS
-before restoring the display. An interrupted move never resumes automatically;
-press a movement button again after reconnection. Keep the GUI open while
-unplugging/reconnecting; restarting it should no longer be necessary. This new
-reconnect behavior is hardware-confirmed: status and controls recover without\nrestarting the GUI, and motion stays stopped until a fresh command.
+- Desk Controller board running [firmware v1.0.0](https://github.com/FLRHW/Desk_controller_source/releases/tag/v1.0.0).
+- USB data connection between the computer and the controller.
 
-The application uses the selected white-on-black desk icon. Editable SVG and PNG
-assets are included under `assets/`; restarting after an update loads the icon.
+The controller must be correctly configured and calibrated before remote movement is attempted.
 
-## Application menu and taskbar
+### Software
 
-Close the GUI. From this checkout, install the user launcher:
+- Linux.
+- Python 3.
+- PyQt5 or PySide6.
+
+The USB serial communication backend uses the Python standard library and does not require PySerial.
+
+The application has been tested on Kubuntu with KDE Plasma.
+
+## Installation
+
+Clone the repository:
+
+```sh
+git clone https://github.com/FLRHW/Desk_controller_GUI.git
+cd Desk_controller_GUI
+git checkout v1.0.0
+```
+
+On Debian, Ubuntu and Kubuntu, the required Qt bindings can be installed using:
+
+```sh
+sudo apt install python3-pyqt5
+```
+
+Alternatively, use an existing Python environment with PySide6 installed.
+
+## Running the application
+
+### Automatic device detection
+
+Connect the desk controller through USB and run:
+
+```sh
+/usr/bin/python3 desk_gui.py
+```
+
+The application automatically searches for the controller among available USB serial devices.
+
+### Manual device selection
+
+If automatic detection is unsuccessful, or multiple compatible devices are connected, specify the serial port explicitly:
+
+```sh
+/usr/bin/python3 desk_gui.py --port /dev/ttyACM0
+```
+
+Replace `/dev/ttyACM0` with the appropriate device path.
+
+If the application reports a permission error, verify that your user account has permission to access the serial device. On Debian-based distributions, this normally requires membership of the `dialout` group:
+
+```sh
+sudo usermod -aG dialout "$USER"
+```
+
+Log out and back in after changing group membership.
+
+### Simulation mode
+
+The application can be operated without a physical desk controller:
+
+```sh
+/usr/bin/python3 desk_gui.py --demo
+```
+
+Simulation mode provides simulated height, movement and preset controls for exploring the application.
+
+## Desktop integration
+
+To install the application launcher for the current user, run:
 
 ```sh
 /usr/bin/python3 scripts/install_desktop.py
 ```
 
-Open **Desk Controller** from KDE's Applications menu. Remove any old generic
-pinned shortcut, then right-click the new running desk icon and choose
-**Pin to Task Manager**. The launcher and Qt desktop identity match so KDE can
-associate the application with its icon. No sudo or new dependency is required.
-If the menu entry has not appeared, run `kbuildsycoca6 --noincremental`.
+The application can then be opened as **Desk Controller** from the desktop environment's application menu.
 
-The default launcher is `~/.local/share/applications/desk-controller.desktop`
-(or under your `XDG_DATA_HOME`). It points to this checkout and the Python used
-to run the installer. Run it again after moving the checkout; use
-`--python /path/to/python` to select another existing Qt-enabled interpreter.
+On KDE Plasma, the running application can also be pinned to the taskbar.
 
-Timed-mode estimates are marked **under development** for the first release.
-With watchdog-enabled firmware, a watchdog restart requires acknowledgement on
-the board before GUI movement becomes available. See the firmware release
-validation guide for the pending hardware checks.
+No administrator privileges are required to install the launcher.
+
+The launcher references the application files in the local repository. If the repository is moved, run the installer again to update the launcher.
+
+## Operation
+
+### Manual movement
+
+Press and hold **Raise** or **Lower** to move the desk in the corresponding direction.
+
+Manual movement stops when:
+
+- The movement button is released.
+- The application loses window focus.
+- The application is minimised.
+- The STOP button is pressed.
+- A firmware protection mechanism interrupts movement.
+
+### Automatic positioning
+
+Press **M1**, **M2** or **M3** to move the desk to the corresponding stored height.
+
+Unlike manual movement, automatic positioning continues when the application loses focus or is minimised.
+
+Automatic movement can be interrupted using the STOP button or the controller's physical touchscreen.
+
+### Fault acknowledgement
+
+Motor faults are displayed in the application.
+
+Where the controller permits remote fault acknowledgement, press and hold the fault reset button for three seconds.
+
+Clearing a fault does not automatically restart movement. A new movement command is required.
+
+### Connection loss and recovery
+
+If USB communication is interrupted, the controller stops remotely commanded movement and the application disables stale movement controls.
+
+The application automatically attempts to reconnect and restores live monitoring once communication is re-established.
+
+Interrupted movement is never automatically resumed. A fresh movement command is required after reconnection.
+
+### Controller display
+
+Opening the application wakes the controller's display and keeps it awake while connected.
+
+Closing the application restores normal screensaver operation.
+
+Remote movement is unavailable while the controller is in settings, calibration, diagnostic or other incompatible operating modes.
+
+## Architecture and safety
+
+The desktop application acts as a remote interface to the desk controller. Motion control, calibration, settings, position tracking and motor protection are handled by the embedded firmware.
+
+The application exchanges commands and status information with the controller through USB serial communication.
+
+The firmware supervises remote communication using a 300 ms command lease. If communication is lost or commands are no longer renewed, the firmware initiates a stop independently of the desktop application.
+
+Movement commands are not automatically retried following an uncertain communication result.
+
+The controller retains responsibility for:
+
+- Motor current protection.
+- Physical limit switches.
+- Configured height limits.
+- Encoder direction and movement supervision.
+- Maximum movement duration.
+- Hardware watchdog supervision.
+- Fault handling.
+
+Following a firmware watchdog reset, the controller requires local acknowledgement before remote movement becomes available.
+
+The desktop application does not replace the controller's physical safety mechanisms.
+
+For further information about the embedded architecture and protection mechanisms, refer to the [firmware documentation](https://github.com/FLRHW/Desk_controller_source).
+
+## Current limitations
+
+- Timed positioning without an encoder is under development. Displayed heights in this mode are estimates.
+- Configuration, calibration and preset programming are performed through the controller's physical touchscreen.
+- The application currently supports Linux only.
+- Communication is through a direct USB connection.
+
+## Testing
+
+The automated regression suite can be executed without a connected desk controller or installed Qt bindings:
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+The tests cover serial communication, movement command handling, connection recovery, notification handling, focus-related behaviour and desktop launcher installation.
+
+## Related repositories
+
+- [Desk_controller](https://github.com/FLRHW/Desk_controller) — hardware design, schematics and PCB files.
+- [Desk_controller_source](https://github.com/FLRHW/Desk_controller_source) — embedded controller firmware.
+- [Desk_controller_GUI](https://github.com/FLRHW/Desk_controller_GUI) — Linux desktop application.
