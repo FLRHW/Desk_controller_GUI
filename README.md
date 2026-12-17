@@ -1,8 +1,8 @@
 # Desk Controller GUI
 
-Desktop application for Linux and, on the windows-portable branch, Windows for monitoring and remotely controlling an adjustable desk equipped with the Desk Controller ([hardware](https://github.com/FLRHW/Desk_controller) and [firmware](https://github.com/FLRHW/Desk_controller_source)).
+Desktop application for monitoring and remotely controlling an adjustable desk equipped with the Desk Controller ([hardware](https://github.com/FLRHW/Desk_controller) and [firmware](https://github.com/FLRHW/Desk_controller_source)).
 
-The application provides access to the main desk controls through a USB connection, complementing the controller's integrated touchscreen.
+The application is available for Linux and Windows. It provides access to the main desk controls through a USB connection, complementing the controller's integrated touchscreen.
 
 | Stationary | Movement in progress |
 | --- | --- |
@@ -20,58 +20,52 @@ The application provides access to the main desk controls through a USB connecti
 
 ## Requirements
 
-### Windows portable package
-
-On 64-bit Intel/AMD Windows 11, see [portable package instructions](portable/README.md). Extract the complete ZIP and run Desk Controller.exe; no Python or admin installation is required. Windows USB access and IT policy are separate prerequisites. The following Linux instructions remain unchanged.
-
-### Hardware
+### Hardware (both operating systems)
 
 - Desk Controller board running [firmware v1.0.0](https://github.com/FLRHW/Desk_controller_source/releases/tag/v1.0.0).
 - USB data connection between the computer and the controller.
 
 The controller must be correctly configured and calibrated before remote movement is attempted.
 
-### Software
+### Choose your operating system
 
-- Linux.
-- Python 3.
-- PyQt5 or PySide6.
+| Operating system | Distribution | Runtime |
+| --- | --- | --- |
+| Linux | [v1.0.0 source release](https://github.com/FLRHW/Desk_controller_GUI/releases/tag/v1.0.0) | Python 3 and PyQt5 or PySide6 |
+| Windows 11 (x64) | [Portable ZIP](https://raw.githubusercontent.com/FLRHW/Desk_controller_GUI/windows-portable/portable/Desk_Controller_Windows_x64.zip) | Included; no installation required |
 
-The USB serial communication backend uses the Python standard library and does not require PySerial.
+## Linux
 
-The application has been tested on Kubuntu with KDE Plasma.
+### Source and installation
 
-## Installation
+The Linux application has been tested on Kubuntu with KDE Plasma. It runs directly from Python source and does not require a compiled executable or a separate binary package. The USB serial backend uses the Python standard library and does not require PySerial.
 
-Clone the repository:
+Download and extract the source archive from the [v1.0.0 release](https://github.com/FLRHW/Desk_controller_GUI/releases/tag/v1.0.0), or clone the released version using Git:
 
 ```sh
-git clone https://github.com/FLRHW/Desk_controller_GUI.git
+git clone --branch v1.0.0 --single-branch https://github.com/FLRHW/Desk_controller_GUI.git
 cd Desk_controller_GUI
-git checkout v1.0.0
 ```
 
-On Debian, Ubuntu and Kubuntu, the required Qt bindings can be installed using:
+On Debian, Ubuntu and Kubuntu, install the required Python and Qt bindings:
 
 ```sh
-sudo apt install python3-pyqt5
+sudo apt install python3 python3-pyqt5
 ```
 
 Alternatively, use an existing Python environment with PySide6 installed.
 
-## Running the application
+### Running the application
 
-### Automatic device detection
-
-Connect the desk controller through USB and run:
+Connect the controller through USB. Open a terminal in the extracted or cloned source directory and run:
 
 ```sh
 /usr/bin/python3 desk_gui.py
 ```
 
-The application automatically searches for the controller among available USB serial devices.
+If you are using a separate Python environment, run the application with that environment's Python interpreter instead.
 
-### Manual device selection
+The application automatically searches for the controller among available USB serial devices.
 
 If automatic detection is unsuccessful, or multiple compatible devices are connected, specify the serial port explicitly:
 
@@ -79,9 +73,9 @@ If automatic detection is unsuccessful, or multiple compatible devices are conne
 /usr/bin/python3 desk_gui.py --port /dev/ttyACM0
 ```
 
-Replace `/dev/ttyACM0` with the appropriate device path.
+Replace `/dev/ttyACM0` with the appropriate serial device.
 
-If the application reports a permission error, verify that your user account has permission to access the serial device. On Debian-based distributions, this normally requires membership of the `dialout` group:
+If the application reports a permission error, verify that your user account has access to the serial device. On Debian-based distributions, this normally requires membership of the `dialout` group:
 
 ```sh
 sudo usermod -aG dialout "$USER"
@@ -89,17 +83,13 @@ sudo usermod -aG dialout "$USER"
 
 Log out and back in after changing group membership.
 
-### Simulation mode
-
-The application can be operated without a physical desk controller:
+To explore the application without a connected controller, use simulation mode:
 
 ```sh
 /usr/bin/python3 desk_gui.py --demo
 ```
 
-Simulation mode provides simulated height, movement and preset controls for exploring the application.
-
-## Desktop integration
+### Desktop integration (optional)
 
 To install the application launcher for the current user, run:
 
@@ -107,13 +97,82 @@ To install the application launcher for the current user, run:
 /usr/bin/python3 scripts/install_desktop.py
 ```
 
-The application can then be opened as **Desk Controller** from the desktop environment's application menu.
+The application can then be opened as **Desk Controller** from the desktop environment's application menu. On KDE Plasma, the running application can also be pinned to the taskbar.
 
-On KDE Plasma, the running application can also be pinned to the taskbar.
+If using a separate Python environment, run the installer with that environment’s Python interpreter so the launcher uses it as well.
 
-No administrator privileges are required to install the launcher.
+No administrator privileges are required to install the launcher. It references the local source files; if the application directory is moved, run the launcher installer again.
 
-The launcher references the application files in the local repository. If the repository is moved, run the installer again to update the launcher.
+## Windows
+
+### Portable package (recommended)
+
+The portable version targets Windows 11 on Intel and AMD 64-bit (x64) PCs. It includes the Python runtime, Qt libraries and PySerial; no separate installation of these components is necessary.
+
+**[Download Desk_Controller_Windows_x64.zip](https://raw.githubusercontent.com/FLRHW/Desk_controller_GUI/windows-portable/portable/Desk_Controller_Windows_x64.zip)** · [SHA-256 checksum](portable/Desk_Controller_Windows_x64.zip.sha256)
+
+1. Download the ZIP archive.
+2. Extract all its contents to a local folder where your account is authorised to run applications.
+3. Open the extracted `Desk Controller` folder and double-click `Desk Controller.exe`.
+4. Connect the controller through USB. The application automatically detects a single compatible USB serial device.
+
+Keep the `_internal` folder and other bundled files alongside the executable. Do not run the executable directly from inside the ZIP or copy it out on its own.
+
+No installer, administrator privileges, preinstalled Python or internet connection is required to run the portable application. Windows must recognise the controller as a COM port and permit access to it.
+
+The executable is unsigned. On managed PCs, application execution and USB access may be restricted by IT policy. Contact your IT team if approval or driver support is required.
+
+### Running the portable application
+
+If multiple matching USB devices are connected or automatic detection fails, identify the correct COM port under **Device Manager → Ports (COM & LPT)**.
+
+Open PowerShell in the extracted `Desk Controller` folder and run:
+
+```powershell
+& '.\Desk Controller.exe' --port COM3
+```
+
+Replace `COM3` with the controller's actual port.
+
+For simulation mode without connected hardware:
+
+```powershell
+& '.\Desk Controller.exe' --demo
+```
+
+See the [portable package documentation](portable/README.md) for checksum verification and additional details.
+
+### Source and development installation (optional)
+
+The Windows-compatible source is maintained in the [windows-portable branch](https://github.com/FLRHW/Desk_controller_GUI/tree/windows-portable). These instructions are intended for development or for users who prefer running from source. They are not required when using the portable ZIP.
+
+If Python 3.12 and Git are already available, clone the Windows branch and create a local Python environment:
+
+```powershell
+git clone --branch windows-portable --single-branch https://github.com/FLRHW/Desk_controller_GUI.git
+cd Desk_controller_GUI
+py -3.12 -m venv .venv
+& '.\.venv\Scripts\python.exe' -m pip install PySide6-Essentials==6.8.3 pyserial==3.5
+```
+
+Run the application:
+
+```powershell
+& '.\.venv\Scripts\python.exe' desk_gui.py
+```
+
+The same `--port COM3` and `--demo` options are available when running from source.
+
+### Building the Windows package (optional)
+
+On a Windows x64 development PC, using a Python 3.12 environment from the source checkout:
+
+```powershell
+& '.\.venv\Scripts\python.exe' -m pip install -r requirements-windows-build.txt
+& '.\.venv\Scripts\python.exe' scripts/package_windows.py
+```
+
+The build script produces the portable ZIP and its SHA-256 checksum under `portable/`. The [Windows build workflow](.github/workflows/windows-portable.yml) also builds and tests the package, then commits it to the Windows branch. The bundled `BUILD_INFO.txt` records the exact source commit and build dependencies.
 
 ## Operation
 
@@ -191,18 +250,29 @@ For further information about the embedded architecture and protection mechanism
 
 - Timed positioning without an encoder is under development. Displayed heights in this mode are estimates.
 - Configuration, calibration and preset programming are performed through the controller's physical touchscreen.
-- The portable Windows port requires hardware validation; Linux remains the hardware-validated platform.
+- The portable package targets Windows 11 x64; Windows ARM64 and macOS have not been validated.
+- Windows launch has been confirmed, but full operation with a physical controller on Windows is still pending validation.
 - Communication is through a direct USB connection.
 
 ## Testing
 
-The automated regression suite can be executed without a connected desk controller or installed Qt bindings:
+The automated regression suite can be executed without a connected desk controller or installed Qt bindings.
+
+On Linux, from the source directory:
 
 ```sh
 python3 -m unittest discover -s tests -v
 ```
 
+On Windows, using the source development environment:
+
+```powershell
+& '.\.venv\Scripts\python.exe' -m unittest discover -s tests -v
+```
+
 The tests cover serial communication, movement command handling, connection recovery, notification handling, focus-related behaviour and desktop launcher installation.
+
+The Linux v1.0.0 release passed all 16 regression tests. The Windows-compatible branch passed 22 tests on Linux and 18 tests on Windows (four Linux-only tests were skipped). The extracted Windows executable also passed a simulation-mode launch and shutdown test on the [Windows build runner](https://github.com/FLRHW/Desk_controller_GUI/actions/runs/50067508823). These automated tests do not replace physical-controller validation.
 
 ## Related repositories
 

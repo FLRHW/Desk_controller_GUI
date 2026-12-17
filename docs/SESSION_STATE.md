@@ -1,5 +1,23 @@
 # Session state — 2026-12-06
 
+## Windows launch confirmation and README review — 2026-12-17
+
+The user reports the existing portable executable now works on a company-managed
+Windows 11 PC after moving the complete extracted application directory from the
+Desktop to the user's development directory. The original execution-denied
+message was path-dependent; the exact cause was not established. This confirms
+launch on the user's PC, not the full physical-controller operation or safety test
+matrix. Do not assume a company application-control exception or encourage
+bypassing IT policy.
+
+Reorganised the root README on `windows-portable` for maintainer review: separate
+Linux release-source/setup/launcher instructions, Windows portable ZIP/setup,
+Windows source/development and package rebuild instructions, OS-specific demo/port
+selection and testing, with common hardware, operation and safety sections. No
+code, firmware, binary, build workflow or main branch changes. README review
+pending; physical controller validation on Windows remains pending.
+
+
 
 ## Portable Windows branch — 2026-12-17
 
