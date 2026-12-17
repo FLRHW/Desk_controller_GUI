@@ -23,8 +23,15 @@ ZIP and verifies the real bundled GUI launches in DEMO mode with icon, live
 synthetic height, controls and clean exit; then commits ZIP and SHA-256 to this
 branch, using no Actions artifact storage. See portable/README.md. Exact source
 SHA/dependency versions are included inside archive. Linux local tests: 22/22
-passed (16 existing and six new fake-COM tests). Windows workflow results not
-assumed until observed. Windows hardware validation pending; verify live
+passed (16 existing and six new fake-COM tests). Windows Actions run [50067508823](https://github.com/FLRHW/Desk_controller_GUI/actions/runs/50067508823)
+completed successfully: 18 tests passed and four Linux-only tests skipped.
+Packaged GUI extracted to a different folder with spaces; actual demo launch,
+icon, simulated live status/controls and clean shutdown passed. Source commit
+`5c6671361bf38bb798e3f5fc1537e86b8d175873`; package commit
+`167acdb3209197bda3dc85bc4d9be42601afe40c`.
+Archive: portable/Desk_Controller_Windows_x64.zip (39,290,075 bytes).
+SHA-256: 3cf39b3c7b7964c6414ae8a6604a1221150cd0fbfa0ba275dcac1969f87da5fb.
+Windows hardware validation pending; verify live
 stationary status, held jog/release/focus loss, presets and STOP, unplug/reconnect
 without replay, GUI shutdown and screensaver. Main, release, firmware unchanged.
 
