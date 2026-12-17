@@ -28,7 +28,7 @@ def worker_class(args, factory, discover=None):
     namespace = dict(vars(gui), args=args, Signal=Signal,
                      QtCore=types.SimpleNamespace(QThread=QThread), Transport=factory)
     if discover is not None:
-        namespace['glob'] = types.SimpleNamespace(glob=discover)
+        namespace['discover_ports'] = lambda: sorted(set(discover('Desk') + discover('STM32')))
     exec(compile(ast.fix_missing_locations(ast.Module(body=[worker], type_ignores=[])),
                  gui.__file__, 'exec'), namespace)
     return namespace['Worker']

@@ -1,0 +1,72 @@
+name: Windows portable GUI
+on:
+  push:
+    branches: [windows-portable]
+    paths:
+      - 'desk_gui.py'
+      - 'desk_windows_serial.py'
+      - 'desk_usb_protocol.py'
+      - 'tests/**'
+      - 'assets/**'
+      - 'requirements-windows-build.txt'
+      - 'scripts/package_windows.py'
+      - 'portable/README.md'
+      - '.github/workflows/windows-portable.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: windows-portable
+  cancel-in-progress: true
+jobs:
+  build:
+    if: github.ref == 'refs/heads/windows-portable'
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install build dependencies
+        shell: pwsh
+        run: |
+          python -m venv .build-venv
+          & .\.build-venv\Scripts\python.exe -m pip install --disable-pip-version-check -r requirements-windows-build.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Regression tests (no hardware)
+        shell: pwsh
+        run: |
+          & .\.build-venv\Scripts\python.exe -m unittest discover -s tests -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build portable archive
+        shell: pwsh
+        run: |
+          & .\.build-venv\Scripts\python.exe scripts/package_windows.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Smoke test extracted executable without USB
+        shell: pwsh
+        run: |
+          $testDir = Join-Path $env:RUNNER_TEMP 'portable smoke test'
+          Expand-Archive -Path portable/Desk_Controller_Windows_x64.zip -DestinationPath $testDir
+          $exe = Join-Path $testDir 'Desk Controller/Desk Controller.exe'
+          $process = Start-Process -FilePath $exe -ArgumentList '--demo','--smoke-test' -WorkingDirectory $env:RUNNER_TEMP -PassThru
+          if (-not $process.WaitForExit(30000)) {
+            $process.Kill()
+            throw 'Packaged GUI smoke test timed out'
+          }
+          if ($process.ExitCode -ne 0) { throw "Packaged GUI smoke test failed: $($process.ExitCode)" }
+          Write-Host 'Packaged GUI opened with icon, demo status and enabled controls, then closed successfully.'
+      - name: Commit tested ZIP and checksum to the same branch
+        shell: pwsh
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- portable/Desk_Controller_Windows_x64.zip portable/Desk_Controller_Windows_x64.zip.sha256
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { exit 0 }
+          git commit -m "Build Windows x64 portable GUI from $env:GITHUB_SHA"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git push origin HEAD:refs/heads/windows-portable
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

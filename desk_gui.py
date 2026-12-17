@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-"""Linux DT v1 desktop remote. No motion on startup."""
-import argparse, array, fcntl, glob, os, select, struct, termios, time, tty, threading
+"""DT v1 desktop remote for Linux and Windows. No motion on startup."""
+import argparse, glob, os, struct, time, threading
+if os.name != "nt":
+    import array, fcntl, select, termios, tty
+from desk_windows_serial import WindowsTransport, discover_ports as discover_windows_ports
 from pathlib import Path
 from desk_usb_protocol import Command as C, Result, Decoder, request, decode, crc8
 
@@ -44,6 +47,17 @@ class Transport:
             fcntl.ioctl(self.fd,termios.TIOCMBIC,array.array('i',[termios.TIOCM_DTR]))
         except OSError: pass
         finally: os.close(self.fd)
+
+if os.name == 'nt':
+    Transport = WindowsTransport
+
+
+def discover_ports():
+    if os.name == 'nt':
+        return discover_windows_ports()
+    return sorted(set(glob.glob('/dev/serial/by-id/*Desk*Controller*')
+                      + glob.glob('/dev/serial/by-id/*STM32*Virtual*ComPort*')))
+
 
 class Demo:
     """Synthetic snapshots only; never opens hardware."""
@@ -122,7 +136,10 @@ class Controller:
 
 def main():
     p=argparse.ArgumentParser(); p.add_argument('--demo',action='store_true'); p.add_argument('--port')
+    p.add_argument('--smoke-test',action='store_true',help=argparse.SUPPRESS)
     args=p.parse_args()
+    if args.smoke_test and not args.demo:
+        p.error('--smoke-test requires --demo')
     try:
         from PyQt5 import QtCore,QtGui,QtWidgets
         Signal=QtCore.pyqtSignal
@@ -192,8 +209,10 @@ def main():
                     else:
                         # Rediscover after unplug/re-enumeration; never choose
                         # arbitrarily when more than one controller is present.
-                        candidates=[args.port] if args.port else sorted(set(glob.glob('/dev/serial/by-id/*Desk*Controller*') + glob.glob('/dev/serial/by-id/*STM32*Virtual*ComPort*')))
-                        if len(candidates)!=1: raise RuntimeError('Specify --port /dev/ttyACM0 (exactly one controller required)')
+                        candidates=[args.port] if args.port else discover_ports()
+                        if len(candidates)!=1:
+                            example='COM3' if os.name=='nt' else '/dev/ttyACM0'
+                            raise RuntimeError(f'Specify --port {example} (exactly one controller required; {len(candidates)} detected)')
                         t=Transport(candidates[0])
                     c=Controller(t)
                     r=c.tick()  # Reconnection is read-only: no ACQUIRE or replay.
@@ -288,9 +307,18 @@ def main():
             else: event.ignore()
     app=QtWidgets.QApplication([])
     app.setApplicationName('Desk Controller')
-    app.setDesktopFileName('desk-controller')
+    if os.name != 'nt':
+        app.setDesktopFileName('desk-controller')
     app.setWindowIcon(QtGui.QIcon(str(APP_ICON)))
     w=Window(); w.show()
+    if args.smoke_test:
+        # Run the actual Qt application and synthetic worker, never USB.
+        def finish_smoke():
+            ok=(not app.windowIcon().isNull() and w.connection.text()=='SIMULATION'
+                and w.height.text()=='82.50 cm' and all(b.isEnabled() for b in w.jogs+w.presets))
+            closed=w.close()
+            app.exit(0 if ok and closed and not w.worker.isRunning() else 1)
+        QtCore.QTimer.singleShot(1500,finish_smoke)
     return app.exec() if hasattr(app,'exec') else app.exec_()
 
 if __name__=='__main__': raise SystemExit(main())

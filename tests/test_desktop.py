@@ -14,6 +14,7 @@ launcher = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(launcher)
 
 
+@unittest.skipUnless(os.name != 'nt', 'Linux desktop integration')
 class DesktopTests(unittest.TestCase):
     def test_user_install_and_relocation(self):
         with tempfile.TemporaryDirectory() as directory:

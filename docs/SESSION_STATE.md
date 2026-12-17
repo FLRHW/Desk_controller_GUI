@@ -1,5 +1,33 @@
 # Session state — 2026-12-06
 
+
+## Portable Windows branch — 2026-12-17
+
+Branch `windows-portable` based on main `5a0f710f55bd06874dbcbaaf6056e553310a26e5`,
+GUI v1.0.0, no firmware changes. Windows x64 target; Linux source behavior remains
+unchanged. Added a pySerial Windows COM transport with VID/PID 0483:5740 matching
+firmware v1.0.0 descriptors, explicit --port COMx option, unique-device selection,
+DTR assert/clear, nonblocking read, 75ms end-to-end reply deadline, 10ms guard.
+Firmware 300ms lease, 95ms worker cadence, DT v1 codec, all Controller/Worker
+motion policy, input gating, no movement replay/resume remain unchanged.
+Windows discovery does not reliably expose product name; requires exactly one
+matching USB CDC device and a valid DT STATUS, otherwise user selects COM port.
+Linux retains standard-library transport and no pySerial requirement.
+
+Portable ZIP (one-folder PyInstaller, PySide6 Essentials, pySerial) targets
+normal Intel/AMD Windows 11 PCs, no installation or admin privileges for GUI.
+Separate bundled libraries and no runtime downloads. Unsigned binaries, USB
+driver availability, company restrictions remain possible blockers.
+The `Windows portable GUI` workflow builds on Windows x64, runs tests, extracts
+ZIP and verifies the real bundled GUI launches in DEMO mode with icon, live
+synthetic height, controls and clean exit; then commits ZIP and SHA-256 to this
+branch, using no Actions artifact storage. See portable/README.md. Exact source
+SHA/dependency versions are included inside archive. Linux local tests: 22/22
+passed (16 existing and six new fake-COM tests). Windows workflow results not
+assumed until observed. Windows hardware validation pending; verify live
+stationary status, held jog/release/focus loss, presets and STOP, unplug/reconnect
+without replay, GUI shutdown and screensaver. Main, release, firmware unchanged.
+
 ## Public GUI release preparation — 2026-12-08
 
 Maintainer approved the public README and v1.0.0 release notes. Both real hardware

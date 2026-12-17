@@ -2,7 +2,8 @@
 import ast
 import os
 from pathlib import Path
-import pty
+if os.name != "nt":
+    import pty
 import struct
 import sys
 import threading
@@ -22,6 +23,7 @@ def reply(command, seq, token=1, state=0):
 
 
 class SerialTests(unittest.TestCase):
+    @unittest.skipUnless(os.name != 'nt', 'POSIX PTY test')
     def test_real_linux_stream_and_deadline(self):
         master, slave=pty.openpty(); path=os.ttyname(slave)
         original_ioctl=gui.fcntl.ioctl

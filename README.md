@@ -1,6 +1,6 @@
 # Desk Controller GUI
 
-Linux desktop application for monitoring and remotely controlling an adjustable desk equipped with the Desk Controller ([hardware](https://github.com/FLRHW/Desk_controller) and [firmware](https://github.com/FLRHW/Desk_controller_source)).
+Desktop application for Linux and, on the windows-portable branch, Windows for monitoring and remotely controlling an adjustable desk equipped with the Desk Controller ([hardware](https://github.com/FLRHW/Desk_controller) and [firmware](https://github.com/FLRHW/Desk_controller_source)).
 
 The application provides access to the main desk controls through a USB connection, complementing the controller's integrated touchscreen.
 
@@ -19,6 +19,10 @@ The application provides access to the main desk controls through a USB connecti
 - Automatic wake-up of the controller's display.
 
 ## Requirements
+
+### Windows portable package
+
+On 64-bit Intel/AMD Windows 11, see [portable package instructions](portable/README.md). Extract the complete ZIP and run Desk Controller.exe; no Python or admin installation is required. Windows USB access and IT policy are separate prerequisites. The following Linux instructions remain unchanged.
 
 ### Hardware
 
@@ -187,7 +191,7 @@ For further information about the embedded architecture and protection mechanism
 
 - Timed positioning without an encoder is under development. Displayed heights in this mode are estimates.
 - Configuration, calibration and preset programming are performed through the controller's physical touchscreen.
-- The application currently supports Linux only.
+- The portable Windows port requires hardware validation; Linux remains the hardware-validated platform.
 - Communication is through a direct USB connection.
 
 ## Testing
@@ -204,4 +208,4 @@ The tests cover serial communication, movement command handling, connection reco
 
 - [Desk_controller](https://github.com/FLRHW/Desk_controller) — hardware design, schematics and PCB files.
 - [Desk_controller_source](https://github.com/FLRHW/Desk_controller_source) — embedded controller firmware.
-- [Desk_controller_GUI](https://github.com/FLRHW/Desk_controller_GUI) — Linux desktop application.
+- [Desk_controller_GUI](https://github.com/FLRHW/Desk_controller_GUI) — desktop application.
